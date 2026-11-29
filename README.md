@@ -43,9 +43,4 @@ npm test
 npm start
 ```
 
-测试包含生产版资源路径检查，因此需要先构建。运行 `npm run dist` 可在 `release-public/` 生成安装版和便携 ZIP。默认由 electron-builder 获取匹配的 Electron。如果已经下载官方 Windows x64 运行时，可在项目根目录使用本地压缩包：
-
-```powershell
-npm run build
-npx --no-install electron-builder --win nsis zip --x64 --publish never -c.electronDist=electron-v45.2.2-win32-x64.zip
-```
+测试包含生产版资源路径检查，因此需要先构建。打包时，请从 [Electron v45.2.2 官方发布页](https://github.com/electron/electron/releases/tag/v45.2.2) 下载 `electron-v45.2.2-win32-x64.zip`，保持原文件名放在项目根目录。执行 `npm run dist`，即可在 `release-public/` 找到安装版和便携 ZIP。
