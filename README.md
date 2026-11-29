@@ -2,6 +2,8 @@
 
 一个在 Windows 上使用小米 MiMo API 制作配音的桌面应用。输入文稿后，可以先试听音色，再合成、播放和保存 WAV 文件。界面支持浅色和深色模式。语音合成和音色试听均需要联网，并使用你自己的 MiMo API 账户额度。
 
+目前小米的语音合成还是限时免费，免费政策以[小米官网](https://mimo.mi.com/models/zh-CN/mimo-v2.5-tts)为准！！！
+
 ## 下载与配置
 
 从 [GitHub Releases](https://github.com/4KAForever11/MiMo-TTS-free/releases/latest) 下载 Windows x64 版本。
