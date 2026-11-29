@@ -1,0 +1,70 @@
+{
+  "name": "mimo-tts-studio",
+  "version": "0.1.1",
+  "private": true,
+  "description": "A focused Windows desktop voice studio powered by Xiaomi MiMo TTS.",
+  "main": "dist-electron/main.js",
+  "author": "MiMo TTS Studio",
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
+    "build": "npm run build:renderer && npm run build:electron",
+    "build:renderer": "vite build",
+    "build:electron": "tsc -p electron/tsconfig.json",
+    "start": "electron .",
+    "dist": "npm run build && electron-builder --win nsis zip --x64 --publish never",
+    "dist:dir": "npm run build && electron-builder --win dir",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "predev": "npm run build:electron"
+  },
+  "dependencies": {
+    "dotenv": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "concurrently": "latest",
+    "cross-env": "latest",
+    "electron-builder": "latest",
+    "electron": "45.2.2",
+    "typescript": "latest",
+    "vite": "latest",
+    "vitest": "latest",
+    "wait-on": "latest",
+    "@vitejs/plugin-react": "latest",
+    "lucide-react": "latest",
+    "react": "latest",
+    "react-dom": "latest"
+  },
+  "build": {
+    "appId": "com.mimo.tts.studio",
+    "productName": "MiMo TTS Studio",
+    "electronVersion": "45.2.2",
+    "electronDist": "electron-v45.2.2-win32-x64.zip",
+    "asar": true,
+    "directories": {
+      "output": "release-public"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "artifactName": "MiMo-TTS-Studio-Portable-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MiMo TTS Studio",
+      "artifactName": "MiMo-TTS-Studio-Setup-${version}-${arch}.${ext}"
+    }
+  }
+}
