@@ -1,17 +1,23 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { SpeechRequest } from './speech';
+
+async function invoke(channel: string, ...args: unknown[]) {
+  try {
+    return await ipcRenderer.invoke(channel, ...args);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '操作失败，请重试。';
+    throw new Error(message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, ''));
+  }
+}
 
 contextBridge.exposeInMainWorld('mimo', {
-  synthesize: (request: SynthesisRequest) => ipcRenderer.invoke('mimo:synthesize', request),
-  saveAudio: (audio: AudioPayload) => ipcRenderer.invoke('mimo:save-audio', audio),
+  getApiKeyStatus: () => invoke('mimo:get-api-key-status'),
+  setApiKey: (key: string) => invoke('mimo:set-api-key', key),
+  synthesize: (request: SpeechRequest) => invoke('mimo:synthesize', request),
+  saveAudio: (audio: AudioPayload) => invoke('mimo:save-audio', audio),
 });
 
-export type SynthesisRequest = {
-  text: string;
-  mode: 'preset' | 'design';
-  voice?: string;
-  voiceDescription?: string;
-  model?: string;
-};
+export type ApiKeyStatus = { configured: boolean; source: string };
 
 export type AudioPayload = {
   data: string;

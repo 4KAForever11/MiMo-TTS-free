@@ -1,6 +1,6 @@
 {
   "name": "mimo-tts-studio",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "A focused Windows desktop voice studio powered by Xiaomi MiMo TTS.",
   "main": "dist-electron/main.js",

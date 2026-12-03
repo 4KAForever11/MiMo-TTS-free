@@ -1,69 +1,61 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron';
+import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import type { AudioPayload, SynthesisRequest } from './preload';
+import { apiKeyFilePath, readStoredApiKey, saveStoredApiKey } from './api-key-store';
+import { synthesizeSpeech, type SpeechRequest } from './speech';
+import type { AudioPayload } from './preload';
 
-const API_URL = 'https://api.xiaomimimo.com/v1/chat/completions';
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 
-function loadToken() {
-  const candidates = [
-    path.join(process.cwd(), '.env'),
-    path.join(app.getAppPath(), '.env'),
-    path.join(process.resourcesPath, '.env'),
-    path.join(app.getPath('userData'), '.env'),
-    path.join(path.dirname(process.execPath), '.env'),
-  ];
-  for (const file of candidates) {
-    try {
-      const result = dotenv.parse(require('node:fs').readFileSync(file));
-      if (result.mimo_token) return result.mimo_token;
-    } catch {
-      // Try the next location.
-    }
+function readEnvironmentFile(filePath: string) {
+  try {
+    const parsed = dotenv.parse(readFileSync(filePath));
+    const key = parsed.MIMO_API_KEY || parsed.mimo_token;
+    return key?.trim() || undefined;
+  } catch {
+    return undefined;
   }
-  return process.env.mimo_token;
 }
 
-function decodeAudio(value: unknown) {
-  if (typeof value !== 'string' || !value) throw new Error('MiMo 返回中没有可播放的音频数据。');
-  return value.startsWith('data:') ? value : `data:audio/wav;base64,${value}`;
-}
+async function resolveApiKey() {
+  const storedKey = await readStoredApiKey(apiKeyFilePath(app.getPath('userData')), safeStorage);
+  if (storedKey) return { key: storedKey, source: '应用 API 设置' };
 
-async function synthesize(request: SynthesisRequest) {
-  const token = loadToken();
-  if (!token) throw new Error('未找到 API Token，请确认项目根目录存在 .env 文件。');
-  if (!request.text.trim()) throw new Error('请输入需要合成的文本。');
+  const environmentKey = process.env.MIMO_API_KEY || process.env.mimo_token;
+  if (environmentKey?.trim()) return { key: environmentKey.trim(), source: 'Windows 环境变量' };
 
-  const isDesign = request.mode === 'design';
-  const payload = {
-    model: request.model || (isDesign ? 'mimo-v2.5-tts-voicedesign' : 'mimo-v2.5-tts'),
-    messages: [
-      { role: 'user', content: isDesign ? (request.voiceDescription || '自然、清晰、亲切的中文声音') : '请将下面的文字转换为语音。' },
-      { role: 'assistant', content: request.text },
-    ],
-    audio: {
-      format: 'wav',
-      ...(isDesign ? { voice_description: request.voiceDescription || '自然、清晰、亲切的中文声音' } : { voice: request.voice || 'mimo_default' }),
-    },
-  };
-
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'api-key': token },
-    body: JSON.stringify(payload),
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message = body?.error?.message || body?.message || `请求失败（${response.status}）`;
-    throw new Error(message);
+  if (!app.isPackaged) {
+    const projectKey = readEnvironmentFile(path.join(process.cwd(), '.env'));
+    if (projectKey) return { key: projectKey, source: '项目 .env 文件' };
   }
-  const audio = body?.choices?.[0]?.message?.audio?.data;
-  return { data: decodeAudio(audio), model: payload.model };
+
+  const appDirectoryKey = readEnvironmentFile(path.join(path.dirname(process.execPath), '.env'));
+  if (appDirectoryKey) return { key: appDirectoryKey, source: '应用目录 .env 文件' };
+
+  const userKey = readEnvironmentFile(path.join(app.getPath('userData'), '.env'));
+  return { key: userKey, source: userKey ? '用户目录 .env 文件' : '' };
 }
 
-ipcMain.handle('mimo:synthesize', (_event, request: SynthesisRequest) => synthesize(request));
+ipcMain.handle('mimo:get-api-key-status', async () => {
+  const { key, source } = await resolveApiKey();
+  return { configured: Boolean(key), source };
+});
+
+ipcMain.handle('mimo:set-api-key', async (_event, value: unknown) => {
+  await saveStoredApiKey(apiKeyFilePath(app.getPath('userData')), value, safeStorage);
+  return { configured: true, source: '应用 API 设置' };
+});
+
+async function synthesize(request: SpeechRequest) {
+  const { key } = await resolveApiKey();
+  if (!key) throw new Error('尚未配置 MiMo API Key。请点击顶部“API 设置”填写密钥。');
+
+  return synthesizeSpeech(request, key);
+}
+
+ipcMain.handle('mimo:synthesize', (_event, request: SpeechRequest) => synthesize(request));
 
 ipcMain.handle('mimo:save-audio', async (_event, audio: AudioPayload) => {
   const result = await dialog.showSaveDialog({
@@ -81,12 +73,13 @@ async function createWindow() {
   const window = new BrowserWindow({
     width: 1420,
     height: 900,
-    minWidth: 1060,
+    autoHideMenuBar: true,
+    minWidth: 720,
     minHeight: 700,
     backgroundColor: '#f4f1ec',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
-  if (DEV_URL) await window.loadURL(DEV_URL);
+  if (!app.isPackaged && DEV_URL) await window.loadURL(DEV_URL);
   else await window.loadFile(path.join(app.getAppPath(), 'dist', 'index.html'));
 }
 
