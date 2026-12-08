@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electron';
 import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -8,6 +8,7 @@ import { synthesizeSpeech, type SpeechRequest } from './speech';
 import type { AudioPayload } from './preload';
 
 import { registerUpdateIpc } from './update-ipc';
+import { repairDesktopIcons, shortcutIconName } from './desktop-icons';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 
@@ -88,5 +89,12 @@ async function createWindow() {
   else await window.loadFile(path.join(app.getAppPath(), 'dist', 'index.html'));
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  if (process.platform === 'win32' && app.isPackaged) {
+    const icon = path.join(process.resourcesPath, shortcutIconName);
+    void repairDesktopIcons(app.getPath('desktop'), process.execPath, icon, shell)
+      .catch(() => console.warn('无法访问桌面快捷方式或应用图标。'));
+  }
+  return createWindow();
+});
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
