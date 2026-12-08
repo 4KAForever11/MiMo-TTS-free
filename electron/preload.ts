@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { SpeechRequest } from './speech';
 
+import type { ProjectLink, UpdateProgress } from './update-ipc';
+
 async function invoke(channel: string, ...args: unknown[]) {
   try {
     return await ipcRenderer.invoke(channel, ...args);
@@ -11,6 +13,16 @@ async function invoke(channel: string, ...args: unknown[]) {
 }
 
 contextBridge.exposeInMainWorld('mimo', {
+  getAppInfo: () => invoke('mimo:app-info'),
+  openProjectLink: (link: ProjectLink) => invoke('mimo:project-link', link),
+  checkUpdate: () => invoke('mimo:check-update'),
+  downloadUpdate: (version: string) => invoke('mimo:download-update', version),
+  installUpdate: (version: string) => invoke('mimo:install-update', version),
+  onUpdateProgress: (callback: (progress: UpdateProgress) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, progress: UpdateProgress) => callback(progress);
+    ipcRenderer.on('mimo:update-progress', listener);
+    return () => { ipcRenderer.removeListener('mimo:update-progress', listener); };
+  },
   getApiKeyStatus: () => invoke('mimo:get-api-key-status'),
   setApiKey: (key: string) => invoke('mimo:set-api-key', key),
   synthesize: (request: SpeechRequest) => invoke('mimo:synthesize', request),

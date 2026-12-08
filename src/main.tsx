@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Check, ChevronDown, Download, FileAudio, Headphones, KeyRound, Loader2, Moon, Pause, Play, Plus, Send, Settings2, Sun, Upload, Volume2, WandSparkles, X } from 'lucide-react';
 import { DEFAULT_TEXT, formatDuration, PREVIEW_TEXT, VOICES, countCharacters, type Voice } from './mimo';
+import { About } from './About';
 import './styles.css';
 
 type Theme = 'light' | 'dark';
@@ -266,6 +267,7 @@ function App() {
             </div>}
           </div>
           <span className="topbar-divider" />
+          <About onOpen={() => setKeySettingsOpen(false)} />
           <button className="theme-toggle" aria-label={theme === 'light' ? '切换到深色主题' : '切换到浅色主题'} title="切换主题" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
             {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
           </button>

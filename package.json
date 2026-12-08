@@ -1,6 +1,6 @@
 {
   "name": "mimo-tts-studio",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "A focused Windows desktop voice studio powered by Xiaomi MiMo TTS.",
   "main": "dist-electron/main.js",
@@ -11,7 +11,7 @@
     "build:renderer": "vite build",
     "build:electron": "tsc -p electron/tsconfig.json",
     "start": "electron .",
-    "dist": "npm run build && electron-builder --win nsis zip --x64 --publish never",
+    "dist": "npm run build && electron-builder --win nsis zip --x64 --publish never && node scripts/write-update-manifest.cjs",
     "dist:dir": "npm run build && electron-builder --win dir",
     "test": "vitest run",
     "test:watch": "vitest",

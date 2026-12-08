@@ -7,6 +7,8 @@ import { apiKeyFilePath, readStoredApiKey, saveStoredApiKey } from './api-key-st
 import { synthesizeSpeech, type SpeechRequest } from './speech';
 import type { AudioPayload } from './preload';
 
+import { registerUpdateIpc } from './update-ipc';
+
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 
 function readEnvironmentFile(filePath: string) {
@@ -79,6 +81,9 @@ async function createWindow() {
     backgroundColor: '#f4f1ec',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
+  registerUpdateIpc(window);
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', (event) => event.preventDefault());
   if (!app.isPackaged && DEV_URL) await window.loadURL(DEV_URL);
   else await window.loadFile(path.join(app.getAppPath(), 'dist', 'index.html'));
 }
