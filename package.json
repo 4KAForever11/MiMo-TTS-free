@@ -1,6 +1,6 @@
 {
   "name": "mimo-tts-studio",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "A focused Windows desktop voice studio powered by Xiaomi MiMo TTS.",
   "main": "dist-electron/main.js",
@@ -56,15 +56,18 @@
         "nsis",
         "zip"
       ],
-      "artifactName": "MiMo-TTS-Studio-Portable-${version}-${arch}.${ext}"
+      "artifactName": "MiMo-TTS-Studio-Portable-${version}-${arch}.${ext}",
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
+      "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
       "shortcutName": "MiMo TTS Studio",
-      "artifactName": "MiMo-TTS-Studio-Setup-${version}-${arch}.${ext}"
+      "artifactName": "MiMo-TTS-Studio-Setup-${version}-${arch}.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
     }
   }
 }
