@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { SpeechRequest } from './speech';
+import type { DubRequest, DubProgress } from './dubbing';
 
 import type { ProjectLink, UpdateProgress } from './update-ipc';
 
@@ -26,6 +27,14 @@ contextBridge.exposeInMainWorld('mimo', {
   getApiKeyStatus: () => invoke('mimo:get-api-key-status'),
   setApiKey: (key: string) => invoke('mimo:set-api-key', key),
   synthesize: (request: SpeechRequest) => invoke('mimo:synthesize', request),
+  dub: (request: DubRequest) => invoke('mimo:dub', request),
+  stopDub: () => invoke('mimo:stop-dub'),
+  openDub: () => invoke('mimo:open-dub'),
+  onDubProgress: (callback: (value: DubProgress) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, value: DubProgress) => callback(value);
+    ipcRenderer.on('mimo:dub-progress', listener);
+    return () => { ipcRenderer.removeListener('mimo:dub-progress', listener); };
+  },
   saveAudio: (audio: AudioPayload) => invoke('mimo:save-audio', audio),
 });
 

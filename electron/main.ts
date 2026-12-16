@@ -8,6 +8,7 @@ import { synthesizeSpeech, type SpeechRequest } from './speech';
 import type { AudioPayload } from './preload';
 
 import { registerUpdateIpc } from './update-ipc';
+import { exportDub, type DubRequest } from './dubbing';
 import { repairDesktopIcons, shortcutIconName } from './desktop-icons';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
@@ -59,6 +60,33 @@ async function synthesize(request: SpeechRequest) {
 }
 
 ipcMain.handle('mimo:synthesize', (_event, request: SpeechRequest) => synthesize(request));
+
+let dubbing = false;
+let stopDub = false;
+let dubFolder = '';
+ipcMain.handle('mimo:stop-dub', () => { stopDub = true; });
+ipcMain.handle('mimo:open-dub', async () => {
+  if (!dubFolder || await shell.openPath(dubFolder)) throw new Error('无法打开配音目录。');
+});
+ipcMain.handle('mimo:dub', async ({ sender }, request: DubRequest) => {
+  if (dubbing) throw new Error('配音任务正在运行。');
+  dubbing = true;
+  stopDub = false;
+  try {
+    const { key } = await resolveApiKey();
+    if (!key) throw new Error('请先在顶部配置 API Key。');
+    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender)!, {
+      title: '选择配音输出目录', properties: ['openDirectory', 'createDirectory'],
+    });
+    if (result.canceled) return null;
+    return await exportDub(result.filePaths[0], request, input => synthesizeSpeech(input, key), value => {
+      dubFolder = value.folder;
+      if (!sender.isDestroyed()) sender.send('mimo:dub-progress', value);
+    }, () => stopDub || sender.isDestroyed());
+  } finally {
+    dubbing = false;
+  }
+});
 
 ipcMain.handle('mimo:save-audio', async (_event, audio: AudioPayload) => {
   const result = await dialog.showSaveDialog({

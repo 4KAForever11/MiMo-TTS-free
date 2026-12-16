@@ -2,6 +2,10 @@
 
 interface Window {
   mimo: {
+    dub: (request: import('../electron/dubbing').DubRequest) => Promise<{ done: number; folder: string } | null>;
+    stopDub: () => Promise<void>;
+    openDub: () => Promise<void>;
+    onDubProgress: (callback: (value: import('../electron/dubbing').DubProgress) => void) => () => void;
     getAppInfo: () => Promise<{version: string; kind: 'installer' | 'portable'; packaged: boolean}>;
     openProjectLink: (link: import('../electron/update-ipc').ProjectLink) => Promise<void>;
     checkUpdate: () => Promise<{available: boolean; version: string}>;

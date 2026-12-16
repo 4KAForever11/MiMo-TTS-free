@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { Check, ChevronDown, Download, FileAudio, Headphones, KeyRound, Loader2, Moon, Pause, Play, Plus, Send, Settings2, Sun, Upload, Volume2, WandSparkles, X } from 'lucide-react';
 import { DEFAULT_TEXT, formatDuration, PREVIEW_TEXT, VOICES, countCharacters, type Voice } from './mimo';
 import { About } from './About';
+import { Dubbing } from './Dubbing';
+import { Film, Text } from 'lucide-react';
 import './styles.css';
 
 type Theme = 'light' | 'dark';
@@ -29,6 +31,8 @@ function formatBytes(bytes: number) {
 }
 
 function App() {
+  const [video, setVideo] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => localStorage.getItem('mimo-theme') === 'dark' ? 'dark' : 'light');
   const [mode, setMode] = useState<Mode>('preset');
   const [text, setText] = useState(DEFAULT_TEXT);
@@ -244,7 +248,7 @@ function App() {
         </a>
         <nav className="mode-nav" aria-label="音色模式">
           {modeItems.map((item) => (
-            <button key={item.id} className={'mode-tab ' + (mode === item.id ? 'active' : '')} aria-pressed={mode === item.id} onClick={() => { setMode(item.id); setError(''); }}>
+            <button key={item.id} disabled={busy} className={'mode-tab ' + (mode === item.id ? 'active' : '')} aria-pressed={mode === item.id} onClick={() => { setMode(item.id); setError(''); }}>
               {item.id === 'design' ? <WandSparkles size={15} /> : item.id === 'clone' ? <Plus size={15} /> : <Headphones size={15} />}{item.label}
             </button>
           ))}
@@ -276,7 +280,13 @@ function App() {
 
       <main className="workspace" id="workspace">
         <section className="composer" aria-labelledby="workspace-title">
-          <div className="page-heading"><div><h1 id="workspace-title">文字转语音</h1><p>选择一种声音，开始创作。</p></div><span className="model-note">{mode === 'design' ? '声音设计' : mode === 'clone' ? '声音复刻' : 'MiMo TTS'}</span></div>
+          <div className="page-heading">
+            <div className="dub-tabs" id="workspace-title" role="group" aria-label="创作模式">
+              <button disabled={busy} aria-pressed={!video} onClick={() => setVideo(false)}><Text size={16}/>文字转语音</button>
+              <button disabled={isSynthesizing || readingSample} aria-pressed={video} onClick={() => { audioRef.current?.pause(); setVideo(true); }}><Film size={16}/>视频配音</button>
+            </div>
+          </div>
+          <div inert={busy}>
 
           {mode === 'preset' && <section className="voice-section" aria-label="选择内置音色">
             <div className="section-heading"><h2>选择音色</h2><span>{VOICES.length} 种声音</span></div>
@@ -313,7 +323,14 @@ function App() {
             <p className="sample-limits" id="sample-limits">编码后上限 10,000,000 字节，支持 WAV / MP3。提交复刻时，参考音频会发送给小米 MiMo API。</p>
           </section>}
 
-          <section className="text-section" aria-labelledby="text-title">
+          </div>
+          <div hidden={!video}>
+            <Dubbing busy={busy} setBusy={setBusy} ready={hasDesktopBridge && !readingSample && !previewing &&
+              (mode === 'preset' || (mode === 'design' ? !!designPrompt.trim() : !!sampleData))}
+              voice={{mode, voice: mode === 'preset' ? selectedVoice.id : undefined,
+                voiceDescription: mode === 'design' ? designPrompt : undefined, sample: mode === 'clone' ? sampleData : undefined}} />
+          </div>
+          <section hidden={video} className="text-section" aria-labelledby="text-title">
             <div className="section-heading"><h2 id="text-title">合成文本</h2><span>{footerText}</span></div>
             <div className="editor-card">
               <textarea className="text-input" value={text} onChange={(event) => setText(event.target.value)} placeholder="在这里输入文字…" aria-label="待合成文本" />
@@ -322,13 +339,14 @@ function App() {
           </section>
 
           {error && <div className="error-banner" role="alert"><span>{error}</span>{keyErrorActionable && <button onClick={() => { setKeySettingsOpen(true); setKeyError(''); }}>检查 API Key <Settings2 size={14} /></button>}</div>}
-          <div className="composer-actions">
+          {!video && <div className="composer-actions">
             <div className={'status-line ' + statusTone}><span className="status-dot" />{status}</div>
             <button className="primary-button" disabled={!canSynthesize} onClick={() => void synthesize()}>{isSynthesizing ? <><Loader2 size={16} className="spin" /> 正在合成</> : <><Send size={16} /> 生成语音</>}</button>
-          </div>
+          </div>}
         </section>
 
-        <aside className="output-pane" aria-labelledby="output-title">
+        <aside id="dub-output" hidden={!video} className="output-pane" />
+        <aside hidden={video} className="output-pane" aria-labelledby="output-title">
           <div className="output-heading"><div><h2 id="output-title">音频预览</h2><p>试听结果并保存 WAV 文件</p></div><Volume2 size={17} /></div>
           <div className={'result-stage ' + (audioUrl ? 'has-audio' : '')}>
             {audioUrl ? <>
